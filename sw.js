@@ -1,5 +1,5 @@
-const CACHE = 'daily-gym-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE = 'daily-gym-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
