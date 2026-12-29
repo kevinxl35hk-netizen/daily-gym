@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="每日增肌">
+<meta name="theme-color" content="#f7f5f0">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231b5e4b'/%3E%3Cpath d='M48 90h84M62 66v48M118 66v48M48 76v28M132 76v28' stroke='%23ffffff' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest.json">
+<title>每日增肌 · 手机计划表</title>
+<script>
+try{
+  if(localStorage.getItem('gymTheme')==='dark'){
+    document.documentElement.dataset.theme='dark';
+    var m=document.querySelector('meta[name="theme-color"]');
+    if(m)m.content='#0f1215';
+  }
+}catch(e){}
+</script>
+<style>
+:root{
+  --bg:#f7f5f0;
+  --surface:#ffffff;
+  --surface-2:#f1eee7;
+  --surface-3:#e7e2d7;
+  --ink:#171a1f;
+  --ink-2:#4d5560;
+  --muted:#848c97;
+  --line:#e8e3d9;
+  --accent:#1b5e4b;
+  --accent-soft:#e6f3ef;
+  --accent-ink:#124134;
+  --ok:#1c8256;
+  --ok-bg:#e3f5ec;
+  --warn:#a85d0f;
+  --warn-bg:#fef1de;
+  --sick:#b83b3e;
+  --sick-bg:#fdeceb;
+  --shadow:0 1px 2px rgba(15,20,25,.04),0 6px 20px rgba(15,20,25,.04);
+  --radius:18px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+html[data-theme="dark"]{
+  --bg:#0f1215;
+  --surface:#181c21;
+  --surface-2:#21272f;
+  --surface-3:#2b323d;
+  --ink:#eef1f5;
+  --ink-2:#b2bac4;
+  --muted:#7c8694;
+  --line:#28303a;
+  --accent:#54c0a0;
+  --accent-soft:#162f28;
+  --accent-ink:#9ee8d2;
+  --ok:#49c78e;
+  --ok-bg:#142d21;
+  --warn:#ebb261;
+  --warn-bg:#2e2315;
+  --sick:#f07c7f;
+  --sick-bg:#331c1e;
+  --shadow:0 2px 14px rgba(0,0,0,.32);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+
+.app{max-width:560px;margin:0 auto;min-height:100dvh;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(94px + var(--safe-b))}
+
+/* Top Minimal Bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 12px}
+.date-pill{display:flex;align-items:center;gap:8px}
+.date-big{font-size:17px;font-weight:750;letter-spacing:-.01em}
+.today-tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
+.today-tag.other{background:var(--warn-bg);color:var(--warn);cursor:pointer}
+.top-right{display:flex;align-items:center;gap:6px}
+.round-btn{height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.round-btn:active{transform:scale(.96)}
+
+/* Hero Card */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 15px;box-shadow:var(--shadow);margin-bottom:14px}
+.hero-badges{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hero-left-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink)}
+.chip.rest{background:var(--surface-2);color:var(--ink-2)}
+.chip.sick{background:var(--sick-bg);color:var(--sick)}
+.status-trigger{border:none;background:var(--surface-2);color:var(--ink-2);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.status-trigger.is-sick{background:var(--sick-bg);color:var(--sick)}
+.status-trigger:active{transform:scale(.96)}
+
+.hero h1{margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-.01em}
+.hero-sub{margin:0;font-size:13px;color:var(--ink-2)}
+
+.hero-prog{display:flex;align-items:center;gap:10px;margin-top:13px}
+.p-bar{flex:1;height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.p-fill{height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .25s ease}
+.p-txt{font-size:12px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+/* Soft Notice */
+.notice{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
+.notice.sick{background:var(--sick-bg);color:var(--sick)}
+.notice.warn{background:var(--warn-bg);color:var(--warn)}
+
+/* Quick 7-day strip inside Today */
+.mini-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px}
+.mw-day{position:relative;border:1px solid transparent;background:var(--surface);border-radius:12px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.mw-day .w{font-size:11px;color:var(--muted);font-weight:600}
+.mw-day .d{font-size:14px;font-weight:750}
+.mw-day .s{font-size:9.5px;color:var(--muted);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mw-day.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mw-day.active .w,.mw-day.active .s{color:rgba(255,255,255,.85)}
+.mw-day.sick{background:var(--sick-bg)}
+.mw-day.sick .s{color:var(--sick)}
+.mw-day.active.sick{background:var(--sick);color:#fff}
+.mw-day.active.sick .s{color:rgba(255,255,255,.9)}
+.mw-day.today::before{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--warn)}
+.mw-day.active.today::before{background:#fff}
+
+/* Section Timeline */
+.sec{margin-bottom:18px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 7px}
+.sec-left{display:flex;align-items:center;gap:7px}
+.sec-time{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--surface-2);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sec-title{font-size:14.5px;font-weight:750}
+.swap-btn{border:none;background:transparent;color:var(--accent);font-size:12.5px;font-weight:650;padding:4px 6px;border-radius:8px;cursor:pointer}
+.swap-btn:active{background:var(--accent-soft)}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
+.card.done{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.row{display:flex;align-items:flex-start;gap:12px}
+.chk{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:transparent;cursor:pointer;display:grid;place-items:center;margin-top:1px;padding:0;transition:.15s}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk.on::after{content:"✓";font-size:13px;font-weight:800;line-height:1}
+.main-col{flex:1;min-width:0}
+.c-title{font-size:15px;font-weight:700;margin:0 0 3px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card.done .c-title .name{text-decoration:line-through;color:var(--muted)}
+.c-desc{font-size:13px;color:var(--ink-2);margin:0}
+
+/* Meal Lines (Compact Mobile Native) */
+.meal-list{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.meal-item{display:flex;gap:8px;font-size:13px;background:var(--surface-2);padding:8px 10px;border-radius:11px}
+.meal-k{flex:0 0 42px;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:6px;height:21px;display:grid;place-items:center;margin-top:1px}
+
+/* Exercise Card (Thumb-Optimized) */
+.ex-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:11px;overflow:hidden}
+.ex-card.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.ex-head{padding:14px 14px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;cursor:pointer}
+.ex-info{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+.ex-idx{flex:0 0 26px;height:26px;border-radius:8px;background:var(--surface-2);color:var(--ink-2);font-size:12.5px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.ex-card.done .ex-idx{background:var(--ok-bg);color:var(--ok)}
+.ex-name{font-size:15.5px;font-weight:750;line-height:1.3}
+.ex-card.done .ex-name{color:var(--muted)}
+.ex-sub{font-size:12.5px;color:var(--ink-2);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill-sm{padding:2px 7px;border-radius:6px;background:var(--surface-2);font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.pill-sm.hi{background:var(--accent-soft);color:var(--accent-ink)}
+.pill-sm.drop{background:var(--warn-bg);color:var(--warn)}
+
+.dy-pill{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;flex-shrink:0}
+.dy-pill:active{transform:scale(.95)}
+.dy-dot{width:7px;height:7px;border-radius:50%;background:#fe2c55;box-shadow:-1.5px -1px 0 #25f4ee}
+
+/* Big Thumb Set Buttons */
+.sets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px;padding:0 14px 13px}
+.set-btn{height:38px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface-2);font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer;transition:.12s}
+.set-btn:active{transform:scale(.96)}
+.set-btn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+
+.ex-body{display:none;padding:11px 14px 14px;border-top:1px dashed var(--line);background:color-mix(in srgb,var(--surface-2) 45%,var(--surface));font-size:13px;color:var(--ink-2)}
+.ex-card.open .ex-body{display:block}
+.ex-tip{margin:0 0 10px;line-height:1.55}
+.ex-inputs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.num-pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:600}
+.num-pill input{width:50px;border:none;background:transparent;font-weight:750;text-align:center;outline:none;border-bottom:1.5px solid var(--line)}
+.more-dy{font-size:12.5px;font-weight:650;color:var(--accent);padding:5px 8px}
+
+/* Water Strip */
+.water-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);margin-bottom:10px}
+.water-plus{border:none;background:var(--accent);color:#fff;height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer}
+.water-plus:active{transform:scale(.96)}
+
+/* Schedule Tab (14-day list) */
+.sched-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.sched-item.is-cur{border-color:var(--accent);background:var(--accent-soft)}
+.sched-item.is-sick{border-color:color-mix(in srgb,var(--sick) 40%,var(--line))}
+.sched-left{display:flex;align-items:center;gap:11px;min-width:0}
+.sched-date{width:46px;text-align:center;flex-shrink:0}
+.sched-date b{display:block;font-size:15px;line-height:1.1}
+.sched-date span{font-size:11px;color:var(--muted)}
+.sched-title{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-sub{font-size:12px;color:var(--ink-2)}
+
+/* Stats Tab */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;box-shadow:var(--shadow)}
+.stat-box b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
+.stat-box span{font-size:11.5px;color:var(--muted);font-weight:600}
+.w-form{display:flex;align-items:center;gap:8px;margin-top:8px}
+.w-form input{flex:1;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);padding:0 12px;font-size:15px;font-weight:700}
+.w-form button{height:40px;padding:0 16px;border-radius:11px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.pr-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.pr-row:last-child{border-bottom:none}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.field-row:last-child{border-bottom:none}
+.field-row select,.field-row input[type=date]{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:13px}
+
+/* Bottom Tab Bar (Native Mobile Feel) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 12px calc(6px + var(--safe-b));z-index:40}
+.tabbar-inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tab-btn{border:none;background:transparent;padding:6px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.tab-btn .ico{font-size:19px;line-height:1.1}
+.tab-btn.active{color:var(--accent)}
+
+/* Floating Rest Timer above TabBar */
+.timer-dock{position:fixed;left:50%;bottom:calc(68px + var(--safe-b));transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 12px 8px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);transition:transform .22s ease;z-index:45;max-width:94vw}
+.timer-dock.show{transform:translateX(-50%) translateY(0)}
+.timer-clock{font-variant-numeric:tabular-nums;font-size:18px;font-weight:800}
+.timer-lbl{font-size:12px;opacity:.85;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-btn{border:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:rgba(255,255,255,.18);color:inherit;cursor:pointer}
+
+/* Bottom Sheet for "今天不方便" */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .2s;z-index:70}
+.sheet-mask.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;padding:14px 16px calc(20px + var(--safe-b));transform:translateY(105%);transition:transform .24s cubic-bezier(.2,.8,.2,1);z-index:75;max-width:560px;margin:0 auto}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 4px;font-size:17px;font-weight:800}
+.sheet p{margin:0 0 14px;font-size:13px;color:var(--ink-2)}
+.sheet-opt{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:13px 14px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.sheet-opt:active{transform:scale(.98)}
+.sheet-opt b{display:block;font-size:14.5px}
+.sheet-opt span{font-size:12px;color:var(--ink-2)}
+.sheet-opt.primary{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+
+/* Toast */
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) translateY(-90px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;font-weight:650;box-shadow:0 6px 20px rgba(0,0,0,.22);transition:transform .2s ease;z-index:80;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="date-pill">
+      <span class="date-big" id="topDateLabel">加载中</span>
+      <span class="today-tag" id="topTodayTag">今天</span>
+    </div>
+    <div class="top-right">
+      <button type="button" class="round-btn" id="themeBtn">☾ 夜间</button>
+    </div>
+  </div>
+
+  <div id="viewRoot"></div>
+</div>
+
+<!-- 底部原生导航栏 -->
+<nav class="tabbar" aria-label="主导航">
+  <div class="tabbar-inner">
+    <button type="button" class="tab-btn active" data-tab="today"><span class="ico">🎯</span><span>今日</span></button>
+    <button type="button" class="tab-btn" data-tab="schedule"><span class="ico">📅</span><span>日程</span></button>
+    <button type="button" class="tab-btn" data-tab="progress"><span class="ico">📈</span><span>进度</span></button>
+  </div>
+</nav>
+
+<!-- 组间倒计时条 -->
+<div class="timer-dock" id="timerDock" role="status" aria-live="polite">
+  <span class="timer-lbl" id="timerLbl">组间休息</span>
+  <span class="timer-clock" id="timerClock">01:30</span>
+  <button type="button" class="t-btn" id="timerAdd">+15秒</button>
+  <button type="button" class="t-btn" id="timerClose">跳过</button>
+</div>
+
+<!-- 底部状态抽屉：今天不方便 / 生病休养 -->
+<div class="sheet-mask" id="sheetMask"></div>
+<div class="sheet" id="statusSheet" role="dialog" aria-modal="true" aria-label="设置今日训练状态">
+  <div class="sheet-handle"></div>
+  <h3 id="sheetTitle">调整今日训练状态</h3>
+  <p>设为不方便后，今天原本的训练会<b>自动顺延到明天</b>，绝不漏练任何部位。</p>
+  <button type="button" class="sheet-opt primary" data-setmode="train">
+    <div><b>🔥 正常开练（3练1休科学循环）</b><span>按当前顺延进度直接进健身房</span></div>
+    <span>选择</span>
+  </button>
+  <button type="button" class="sheet-opt" data-setmode="sick">
+    <div><b>🤒 今天生病了（休养不硬练）</b><span>自动切养病高蛋白热餐，明日回归带 75% 保护提醒</span></div>
+    <span>选择</span>
+  </button>
+  <button type="button" class="sheet-opt" data-setmode="busy">
+    <div><b>📅 临时不方便去健身房</b><span>今天吃够蛋白即可，原训练顺延到明天</span></div>
+    <span>选择</span>
+  </button>
+  <button type="button" class="sheet-opt" data-setmode="sore">
+    <div><b>🧊 肌肉太酸，多休一天</b><span>超量恢复 24 小时，明天更有力气加重</span></div>
+    <span>选择</span>
+  </button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  // ===== 核验抖音教学视频库 =====
+  const dySearch = kw => `https://www.douyin.com/search/${encodeURIComponent(kw + ' 教学')}?type=video`;
+  const VIDEOS = {
+    warmup:       { url: 'https://www.douyin.com/video/7269865847974545467', kw: '上肢训练前热身 肩袖 招财猫' },
+    stretch:      { url: dySearch('练后上肢拉伸 开胸开肩'), kw: '练后上肢拉伸 开胸开肩' },
+    chestMachine: { url: 'https://www.douyin.com/video/7706120120544978793', kw: '坐姿器械推胸' },
+    pecDeck:      { url: 'https://www.douyin.com/video/7263344234697148453', kw: '蝴蝶机夹胸' },
+    inclineDb:    { url: 'https://www.douyin.com/video/7455270542661193020', kw: '上斜哑铃卧推' },
+    latPulldown:  { url: 'https://www.douyin.com/video/7705704666985759370', kw: '高位下拉' },
+    seatedRow:    { url: 'https://www.douyin.com/video/7625584004250643121', kw: '坐姿器械划船 练背' },
+    assistPullup: { url: 'https://www.douyin.com/video/7268380996284811323', kw: '器械辅助引体向上' },
+    latRaiseDb:   { url: 'https://www.douyin.com/video/7342464214637792566', kw: '哑铃侧平举' },
+    latRaiseCab:  { url: 'https://www.douyin.com/video/7382892858660982056', kw: '绳索侧平举' },
+    facePull:     { url: 'https://www.douyin.com/video/7291971184881731584', kw: '绳索面拉' },
+    triPushdown:  { url: 'https://www.douyin.com/video/7370375708750661671', kw: '绳索三头下压' },
+    triOverhead:  { url: 'https://www.douyin.com/video/7407761572929490188', kw: '过顶绳索臂屈伸' },
+    preacherCurl: { url: 'https://www.douyin.com/video/7264404906092580108', kw: '牧师凳弯举' },
+    legPress:     { url: 'https://www.douyin.com/video/7585754544023489844', kw: '坐姿倒蹬机 腿举' },
+    rdl:          { url: 'https://www.douyin.com/video/7696034145557875968', kw: '哑铃罗马尼亚硬拉' },
+    hangLegRaise: { url: 'https://www.douyin.com/video/7572758428557248563', kw: '悬垂举腿' }
+  };
+
+  // ===== 饮食模板（干净增肌：长纯肉、保薄腰） =====
+  const BREAKFASTS = [
+    { name: '经典高蛋白早餐', p: '水煮蛋 3 个 + 纯牛奶 250–300ml', c: '全麦吐司 3 片 或 燕麦 70g 煮奶', v: '香蕉 1 根 + 原味坚果一小把（15g）' },
+    { name: '牛肉能量三明治', p: '煎瘦牛肉/鸡胸 100g + 煎蛋 2 个 + 奶酪 1 片', c: '全麦吐司 3 片夹成双层三明治', v: '生菜番茄 + 纯牛奶 250ml' },
+    { name: '广式早茶增肌版', p: '双蛋瘦肉肠粉 / 鲜虾云吞 + 加 2 个水煮蛋 + 牛奶 250ml', c: '肠粉或面底吃饱（少喝油汤）', v: '加一份白灼菜心 / 生菜' },
+    { name: '去皮大鸡腿稳糖版', p: '卤去皮大鸡腿 1 只 + 纯牛奶 250ml', c: '蒸玉米 1 根 + 蒸红薯 1 个（或馒头 2 个）', v: '苹果或小番茄 1 份' },
+    { name: '蛋白粥粉加料版', p: '瘦肉鱼片粥 + 必加 2 个水煮蛋 + 牛奶 250ml', c: '大碗粥 + 1–2 个全麦包或瘦肉包', v: '清烫青菜 1 小碟' }
+  ];
+
+  const DINNERS = [
+    { name: '牛肉巅峰长肉餐', p: '瘦牛肉炒彩椒 / 滑蛋牛肉 / 番茄牛腩 180g', c: '米饭/杂粮饭 1.8–2 拳头（练后足碳水促合肌）', v: '蒜蓉西兰花 / 炒菠菜 2 拳头' },
+    { name: '广式白切鸡双倍肉', p: '白切鸡/盐焗鸡去皮（鸡胸+大鸡腿约 200g）', c: '米饭 1.8–2 拳头（或土豆/山药换一半）', v: '白灼菜心 + 冬瓜清汤' },
+    { name: '鲈鱼大虾清爽餐', p: '清蒸鲈鱼 1 条 或 白灼大虾 18 只 + 半盒嫩豆腐', c: '米饭 1.8–2 拳头（极易消化不长肚子）', v: '清炒油麦菜 / 生菜 2 拳头' },
+    { name: '快手牛肉乌冬/焖饭', p: '瘦牛肉/去皮鸡腿肉 160g + 荷包蛋 2 个', c: '大碗乌冬面 或 糙米焖饭 1.8–2 拳头', v: '菌菇 + 娃娃菜一锅炖' },
+    { name: '外卖/食堂干净增肌', p: '烧腊双拼（白切鸡+瘦叉烧，去皮加肉少汁）或 番茄麻辣烫多拿牛/虾滑/蛋/豆腐', c: '米饭 1.5–2 拳头', v: '单点 1 份烫青菜' }
+  ];
+
+  const SICK_MEALS = {
+    bf: { name: '养病温热高蛋白早餐', p: '温纯牛奶 300ml + 水煮蛋/蒸蛋 2–3 个', c: '温热瘦肉粥 / 软面条 / 蒸红薯（护喉易消化）', v: '温水 + 猕猴桃/橙子补维 C' },
+    dn: { name: '养病恢复高蛋白晚餐', p: '清蒸鱼 / 鸡肉豆腐汤 / 番茄瘦肉蛋花面（保 35g+ 蛋白不掉肌）', c: '热软米饭或汤面 1.5 拳头', v: '清淡熟绿叶菜，忌辛辣油炸冰饮' }
+  };
+
+  const ex = (id, name, target, sets, reps, rest, tip, videoKey, dropHint = '') => ({ id, name, target, sets, reps, rest, tip, videoKey, dropHint });
+
+  // ===== 最科学 3 练 1 休滚动循环（零垃圾容量 · 专攻少年倒三角） =====
+  const CYCLE = [
+    {
+      key: 'push', badge: '推日', short: '胸肩臂', title: '推日 · 上胸饱满 + 宽肩 + 三头',
+      slot: '18:15–19:05 · 约 50 分钟 · 16 组全精锐',
+      exercises: [
+        ex('d1_1', '上斜哑铃卧推（30°）', '上胸挺拔王牌', 4, '6–10 次', 120, '凳调 30°，手肘与躯干夹角 45°–60°，底部慢放深拉伸 1 秒后推起；适应期可用器械推胸替代。', 'inclineDb'),
+        ex('d1_2', '坐姿器械推胸', '胸肌整体厚度', 3, '8–12 次', 90, '沉肩夹背贴死靠垫，下放 2 秒、推起 1 秒，顶部肘微屈保持张力。', 'chestMachine'),
+        ex('d1_3', '蝴蝶机夹胸', '胸肌中缝饱满', 3, '10–15 次', 60, '手肘微屈固定，像抱大树向中间合拢，顶峰用力挤压停 1 秒。', 'pecDeck', '第3阶段：最后1组力竭后减重25%立刻再做8次'),
+        ex('d1_4', '过顶绳索臂屈伸', '三头长头·粗臂最快', 3, '10–12 次', 60, '大臂贴耳旁锁死，在脑后充分拉长三头长头，拉伸位增肌效率最高。', 'triOverhead'),
+        ex('d1_5', '龙门架单臂绳索侧平举', '肩宽头号王牌', 3, '12–15 次/侧', 45, '滑轮调最低位全程恒定张力，手肘引领向斜前方抬至与肩平，绝不耸肩。', 'latRaiseCab', '第3阶段：最后1组左右无间歇递减')
+      ]
+    },
+    {
+      key: 'pull', badge: '拉日', short: '倒三角', title: '拉日 · 宽背倒三角 + 3D后束 + 二头',
+      slot: '18:15–19:05 · 约 50 分钟 · 16 组全精锐',
+      exercises: [
+        ex('d2_1', '辅助/自重引体向上', '背阔宽度·倒三角', 4, '6–10 次', 120, '先沉肩启动、胸口找横杆不甩腿；每 2 周尝试减少 1 格辅助配重。', 'assistPullup'),
+        ex('d2_2', '坐姿器械划船', '中背厚度·身姿挺拔', 3, '8–12 次', 90, '胸贴靠垫，手肘贴身体向后拉并夹紧肩胛骨，离心慢放 2 秒。', 'seatedRow'),
+        ex('d2_3', '高位下拉（窄距对握）', '背阔下沿线条', 3, '10–12 次', 90, '双手当挂钩，用手肘向下插向肋骨，拉到上胸顶峰停 1 秒。', 'latPulldown'),
+        ex('d2_4', '龙门架绳索面拉', '3D圆肩 + 治驼背', 3, '12–15 次', 60, '拉向眉心两侧并外旋手腕，打造圆肩同时彻底消除久坐含胸驼背。', 'facePull'),
+        ex('d2_5', '牧师凳弯举 + 锤式弯举', '二头峰 + 前臂粗度', 3, '牧师凳10–12 + 锤式12', 60, '大臂死贴斜垫做 3 组牧师凳，最后补 2 组锤式把大臂外侧与前臂撑粗。', 'preacherCurl', '第3阶段：牧师凳最后1组接递减组')
+      ]
+    },
+    {
+      key: 'legs', badge: '腿肩腹', short: '腿肩腹', title: '腿腹底座 + 宽肩手臂二次强化',
+      slot: '18:15–19:05 · 约 50 分钟 · 15 组高回报',
+      exercises: [
+        ex('d3_1', '坐姿倒蹬机（或高脚杯深蹲）', '下肢挺拔+促生长', 3, '8–10 次', 120, '膝盖对准脚尖，蹬直绝不锁死膝盖；防上大下细并促全身合成代谢。', 'legPress'),
+        ex('d3_2', '哑铃罗马尼亚硬拉（RDL）', '后链护腰·体格稳固', 3, '8–12 次', 90, '膝盖微屈锁死，臀部向后推至大腿后侧明显拉伸即起，腰背笔直。', 'rdl'),
+        ex('d3_3', '哑铃侧平举（二次刺激）', '最快拉宽衣架子', 3, '12–15 次', 60, '肩中束恢复极快，每 4 天刺激 2 次（推日+今天）是最快变宽捷径。', 'latRaiseDb', '第3阶段：最后1组半程烧灼补 8 次'),
+        ex('d3_4', '绳索下压 + 哑铃弯举（超级组）', '手臂二次充血显壮', 3, '各 10–12 次', 60, '先做 12 次绳索下压立刻接 12 次哑铃弯举算 1 组，再休 60 秒！', 'triPushdown'),
+        ex('d3_5', '悬垂举腿（或仰卧卷腹）', '薄腰 + 清晰腹肌块', 3, '12–15 次', 60, '收紧腹部向上卷动骨盆不甩腿，保住薄腰让倒三角比例翻倍！', 'hangLegRaise')
+      ]
+    }
+  ];
+
+  // ===== 本地状态 & 自动感知「今天」 =====
+  const STORE_KEY = 'gymPlanOS_v3';
+  const pad = n => String(n).padStart(2, '0');
+  const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const WEEK_SHORT = ['日', '一', '二', '三', '四', '五', '六'];
+  const WEEK_FULL = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  let realTodayStr = fmtDate(new Date());
+  let viewDateStr = realTodayStr;
+  let activeTab = 'today';
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        return {
+          startDate: s.startDate || realTodayStr,
+          phaseMode: s.phaseMode || 'auto',
+          unavail: s.unavail || {},
+          overrides: s.overrides || {},
+          checks: s.checks || {},
+          water: s.water || {},
+          meals: s.meals || {},
+          exLogs: s.exLogs || {},
+          bodyWeights: s.bodyWeights || [{ date: realTodayStr, w: 120 }]
+        };
+      }
+    } catch {}
+    const initUnavail = {};
+    if (realTodayStr === '2026-12-29') initUnavail['2026-12-29'] = 'sick';
+    return {
+      startDate: realTodayStr,
+      phaseMode: 'auto',
+      unavail: initUnavail,
+      overrides: {},
+      checks: {},
+      water: {},
+      meals: {},
+      exLogs: {},
+      bodyWeights: [{ date: realTodayStr, w: 120 }]
+    };
+  }
+  const state = loadState();
+  const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
+
+  // 自动跨天检测：明天打开/亮屏切回页面，立刻自动切到明天！
+  function checkDateRollover() {
+    const nowStr = fmtDate(new Date());
+    if (nowStr !== realTodayStr) {
+      const wasOnOldToday = (viewDateStr === realTodayStr);
+      realTodayStr = nowStr;
+      if (wasOnOldToday) {
+        viewDateStr = realTodayStr;
+        toast('已自动切换到今日训练计划');
+      }
+      render();
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDateRollover(); });
+  window.addEventListener('focus', checkDateRollover);
+  setInterval(checkDateRollover, 30000);
+
+  // ===== 3 练 1 休智能顺延引擎 =====
+  function resolveSchedule(dateStr) {
+    const start = parseDate(state.startDate);
+    const target = parseDate(dateStr);
+    if (target < start) {
+      const diff = Math.abs(Math.floor((target - start) / 86400000));
+      const pos = diff % 4;
+      if (pos === 3) return { kind: 'rest', trainCount: 0, postSick: false };
+      return { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: 1, postSick: false };
+    }
+    let slotCursor = 0, trainDaysSoFar = 0, prevDayWasSick = false;
+    let cur = new Date(start), result = null;
+    for (let g = 0; g < 1500; g++) {
+      const ds = fmtDate(cur);
+      const unReason = state.unavail[ds];
+      const ov = state.overrides[ds];
+      let info;
+      if (unReason) {
+        const nextIdx = (slotCursor % 4) < 3 ? (slotCursor % 4) : 0;
+        info = { kind: 'unavail', reason: unReason, nextCycleIdx: nextIdx, trainCount: trainDaysSoFar, postSick: false };
+        prevDayWasSick = (unReason === 'sick');
+      } else if (ov === 'rest') {
+        info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false };
+        if (slotCursor % 4 === 3) slotCursor++;
+        prevDayWasSick = false;
+      } else if (ov !== undefined && ov !== 'auto') {
+        const idx = Number(ov);
+        trainDaysSoFar++;
+        info = { kind: 'train', cycleIdx: idx, plan: CYCLE[idx], trainCount: trainDaysSoFar, postSick: prevDayWasSick };
+        slotCursor = idx + 1;
+        prevDayWasSick = false;
+      } else {
+        const pos = slotCursor % 4;
+        if (pos === 3) {
+          info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false };
+          slotCursor++;
+          prevDayWasSick = false;
+        } else {
+          trainDaysSoFar++;
+          info = { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: trainDaysSoFar, postSick: prevDayWasSick };
+          slotCursor++;
+          prevDayWasSick = false;
+        }
+      }
+      if (ds === dateStr) { result = info; break; }
+      cur = addDays(cur, 1);
+    }
+    return result || { kind: 'train', cycleIdx: 0, plan: CYCLE[0], trainCount: 1, postSick: false };
+  }
+
+  function getActivePhase(trainCount) {
+    if (state.phaseMode !== 'auto') return state.phaseMode;
+    if (trainCount <= 10) return 'p1';
+    if (trainCount <= 52) return 'p2';
+    return 'p3';
+  }
+  const PHASE_INFO = {
+    p1: { short: '适应起跳期', rpe: 'RPE 7.5（每组留 2–3 次余力，先练死动作）' },
+    p2: { short: '黄金增肌期', rpe: 'RPE 8.5–9（留 1–2 次余力，稳步加重量）' },
+    p3: { short: '递减突破期', rpe: 'RPE 9–9.5（孤立收尾接递减组冲破平台）' }
+  };
+
+  const getChecks = ds => { if (!state.checks[ds]) state.checks[ds] = {}; return state.checks[ds]; };
+  const getMeal = ds => {
+    if (!state.meals[ds]) {
+      const n = Math.abs(Math.floor(parseDate(ds) / 86400000));
+      state.meals[ds] = { bf: n % BREAKFASTS.length, dn: n % DINNERS.length };
+    }
+    return state.meals[ds];
+  };
+
+  // ===== Toast & Rest Timer =====
+  let toastT = 0;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  let timerId = 0, remainSec = 0;
+  function beep() {
+    try {
+      if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.08, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.35);
+    } catch {}
+  }
+  const syncClock = () => { document.getElementById('timerClock').textContent = `${pad(Math.floor(remainSec / 60))}:${pad(remainSec % 60)}`; };
+  function startRestTimer(sec, label) {
+    clearInterval(timerId);
+    remainSec = sec;
+    document.getElementById('timerLbl').textContent = label || '组间休息';
+    syncClock();
+    document.getElementById('timerDock').classList.add('show');
+    timerId = setInterval(() => {
+      remainSec--;
+      if (remainSec <= 0) {
+        clearInterval(timerId);
+        document.getElementById('timerDock').classList.remove('show');
+        beep();
+        toast('休息结束，开始下一组！');
+      } else syncClock();
+    }, 1000);
+  }
+  document.getElementById('timerAdd').onclick = () => { remainSec += 15; syncClock(); };
+  document.getElementById('timerClose').onclick = () => { clearInterval(timerId); document.getElementById('timerDock').classList.remove('show'); };
+
+  // ===== Theme Toggle =====
+  const themeBtn = document.getElementById('themeBtn');
+  const syncTheme = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.textContent = dark ? '☀ 日间' : '☾ 夜间';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? '#0f1215' : '#f7f5f0';
+  };
+  syncTheme();
+  themeBtn.onclick = () => {
+    const nextDark = document.documentElement.dataset.theme !== 'dark';
+    if (nextDark) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('gymTheme', nextDark ? 'dark' : 'light'); } catch {}
+    syncTheme();
+  };
+
+  // ===== Bottom Sheet =====
+  const mask = document.getElementById('sheetMask');
+  const sheet = document.getElementById('statusSheet');
+  function openSheet() {
+    const dObj = parseDate(viewDateStr);
+    document.getElementById('sheetTitle').textContent = `调整 ${dObj.getMonth() + 1}月${dObj.getDate()}日 状态`;
+    mask.classList.add('open');
+    sheet.classList.add('open');
+  }
+  function closeSheet() { mask.classList.remove('open'); sheet.classList.remove('open'); }
+  mask.onclick = closeSheet;
+  sheet.querySelectorAll('[data-setmode]').forEach(btn => {
+    btn.onclick = () => {
+      const m = btn.dataset.setmode;
+      if (m === 'train') {
+        delete state.unavail[viewDateStr];
+        toast('已设为正常开练');
+      } else {
+        state.unavail[viewDateStr] = m;
+        toast('已设为不方便，原训练自动顺延到明天');
+      }
+      saveState();
+      closeSheet();
+      render();
+    };
+  });
+
+  // ===== Tabs =====
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+  });
+
+  function calcProgress(ds) {
+    const info = resolveSchedule(ds);
+    const ch = getChecks(ds);
+    let total = 0, done = 0;
+    const c = k => { total++; if (ch[k]) done++; };
+    c('breakfast');
+    c('lunch');
+    if (info.kind === 'train') {
+      c('pre_snack');
+      c('warmup');
+      info.plan.exercises.forEach(item => { for (let s = 1; s <= item.sets; s++) c(`${item.id}_s${s}`); });
+      c('stretch');
+    } else if (info.kind === 'unavail') {
+      c('unavail_care');
+    } else {
+      c('rest_care');
+    }
+    c('dinner');
+    c('night_snack');
+    c('sleep');
+    return { done, total, pct: total ? Math.round(done * 100 / total) : 0 };
+  }
+
+  // ===== Render: Today View =====
+  function renderTodayView() {
+    const dObj = parseDate(viewDateStr);
+    const info = resolveSchedule(viewDateStr);
+    const phaseKey = getActivePhase(info.trainCount || 1);
+    const pMeta = PHASE_INFO[phaseKey];
+    const ch = getChecks(viewDateStr);
+    const meal = getMeal(viewDateStr);
+    const isUnavail = info.kind === 'unavail';
+    const isSick = isUnavail && info.reason === 'sick';
+    const prog = calcProgress(viewDateStr);
+
+    let chipClass = 'chip', chipText = '3练1休 · 训练日', heroTitle = '', heroSub = '', noticeHtml = '';
+    if (info.kind === 'train') {
+      heroTitle = info.plan.title;
+      heroSub = `${info.plan.slot} · ${pMeta.rpe}`;
+      if (info.postSick) {
+        noticeHtml = `<div class="notice warn"><span>💛</span><div><b>病愈首日保护：</b>昨天刚休养好，今天先用平时 <b>75% 重量、每个动作少 1 组</b>找回状态，出汗不头晕即可。</div></div>`;
+      }
+    } else if (info.kind === 'unavail') {
+      chipClass = 'chip sick';
+      chipText = isSick ? '生病休养' : '已自动顺延';
+      heroTitle = { sick: '今天先好好养病', busy: '今天不方便 · 已顺延', sore: '今天深度恢复一天' }[info.reason];
+      const nextP = CYCLE[info.nextCycleIdx || 0];
+      heroSub = `原本的「${nextP.title}」已自动顺延到明天`;
+      if (isSick) {
+        noticeHtml = `<div class="notice sick"><span>🩺</span><div><b>生病期间绝不硬练：</b>多喝温水 + 吃够易消化蛋白质防掉肌 + 22:30 前早睡，好了随时点右上角切回「正常开练」。</div></div>`;
+      }
+    } else {
+      chipClass = 'chip rest';
+      chipText = 'Day 4 · 长肉整休日';
+      heroTitle = '科学整休 · 肌肉生长日';
+      heroSub = '连练 3 天后的超量恢复窗口，吃足 120g 蛋白 + 22:30 深睡，明天满血开新循环';
+    }
+
+    // 7天快捷条（以 viewDate 所在周展示）
+    const dow = dObj.getDay();
+    const mon = addDays(dObj, dow === 0 ? -6 : 1 - dow);
+    const miniWeekHtml = [0, 1, 2, 3, 4, 5, 6].map(i => {
+      const dd = addDays(mon, i);
+      const ds = fmtDate(dd);
+      const di = resolveSchedule(ds);
+      const shortLbl = di.kind === 'unavail' ? (di.reason === 'sick' ? '生病' : '顺延') : (di.kind === 'rest' ? '整休' : di.plan.short);
+      const cls = ['mw-day', ds === viewDateStr ? 'active' : '', ds === realTodayStr ? 'today' : '', di.kind === 'unavail' ? 'sick' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-jump="${ds}">
+        <span class="w">${WEEK_SHORT[dd.getDay()]}</span>
+        <span class="d">${dd.getDate()}</span>
+        <span class="s">${shortLbl}</span>
+      </button>`;
+    }).join('');
+
+    const bf = isSick ? SICK_MEALS.bf : BREAKFASTS[meal.bf];
+    const dn = isSick ? SICK_MEALS.dn : DINNERS[meal.dn];
+    const curWater = state.water[viewDateStr] || 0;
+
+    let html = `
+      <div class="mini-week">${miniWeekHtml}</div>
+
+      <section class="hero">
+        <div class="hero-badges">
+          <div class="hero-left-tags">
+            <span class="${chipClass}">${chipText}</span>
+            <span class="chip rest">${pMeta.short}</span>
+          </div>
+          <button type="button" class="status-trigger ${isUnavail ? 'is-sick' : ''}" id="openSheetBtn">${isUnavail ? '🤒 改回开练 ▾' : '今天不方便 ▾'}</button>
+        </div>
+        <h1>${heroTitle}</h1>
+        <p class="hero-sub">${heroSub}</p>
+        ${noticeHtml}
+        <div class="hero-prog">
+          <div class="p-bar"><div class="p-fill" style="width:${prog.pct}%"></div></div>
+          <span class="p-txt">${prog.done}/${prog.total} · ${prog.pct}%</span>
+        </div>
+      </section>
+
+      <!-- 1. 早餐 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-left"><span class="sec-time">08:15</span><span class="sec-title">${isSick ? '养病早餐' : '增肌早餐'}</span></div>
+          ${isSick ? '' : '<button type="button" class="swap-btn" data-swap="bf">换一套 ↻</button>'}
+        </div>
+        <div class="card ${ch.breakfast ? 'done' : ''}">
+          <div class="row">
+            <button type="button" class="chk ${ch.breakfast ? 'on' : ''}" data-chk="breakfast" aria-label="完成早餐"></button>
+            <div class="main-col">
+              <div class="c-title"><span class="name">${bf.name}</span><span class="pill-sm hi">蛋白 30g</span></div>
+              <div class="meal-list">
+                <div class="meal-item"><span class="meal-k">蛋白</span><span>${bf.p}</span></div>
+                <div class="meal-item"><span class="meal-k">碳水</span><span>${bf.c}</span></div>
+                <div class="meal-item"><span class="meal-k">蔬果</span><span>${bf.v}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 午餐 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-left"><span class="sec-time">12:00</span><span class="sec-title">扎实午餐</span></div>
+        </div>
+        <div class="card ${ch.lunch ? 'done' : ''}">
+          <div class="row">
+            <button type="button" class="chk ${ch.lunch ? 'on' : ''}" data-chk="lunch" aria-label="完成午餐"></button>
+            <div class="main-col">
+              <div class="c-title"><span class="name">${isSick ? '清淡热食：2 掌心瘦肉/鱼虾 + 热软米饭/面' : '2 掌心瘦肉/牛肉/鱼虾 + 1.8 拳头米饭 + 蔬菜'}</span></div>
+              <p class="c-desc">吃足肉和主食，八九分饱不影响下午精力；如有肌酸可随餐喝 3–5g。</p>
+            </div>
+          </div>
+        </div>
+      </section>`;
+
+    // 3. 练前加餐
+    if (info.kind === 'train') {
+      html += `
+        <section class="sec">
+          <div class="sec-head">
+            <div class="sec-left"><span class="sec-time">17:30</span><span class="sec-title">练前充能</span></div>
+          </div>
+          <div class="card ${ch.pre_snack ? 'done' : ''}">
+            <div class="row">
+              <button type="button" class="chk ${ch.pre_snack ? 'on' : ''}" data-chk="pre_snack" aria-label="完成练前加餐"></button>
+              <div class="main-col">
+                <div class="c-title"><span class="name">香蕉 1–2 根（或香蕉 + 1 片全麦吐司）</span></div>
+                <p class="c-desc">练前 45 分钟吃，推重量有劲、不头晕。</p>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    // 4. 训练 / 休养
+    if (info.kind === 'train') {
+      html += `
+        <section class="sec">
+          <div class="sec-head">
+            <div class="sec-left"><span class="sec-time">18:15</span><span class="sec-title">健身房训练（5 动作 · 50 分钟）</span></div>
+          </div>
+
+          <div class="card ${ch.warmup ? 'done' : ''}">
+            <div class="row">
+              <button type="button" class="chk ${ch.warmup ? 'on' : ''}" data-chk="warmup" aria-label="完成热身"></button>
+              <div class="main-col">
+                <div class="c-title">
+                  <span class="name">练前 5 分钟动态热身</span>
+                  <a class="dy-pill" href="${VIDEOS.warmup.url}" target="_blank" rel="noopener"><span class="dy-dot"></span>抖音</a>
+                </div>
+                <p class="c-desc">肩绕环 + 招财猫肩袖激活 + 胸椎旋转 + 第 1 动作极轻重量 2 组找感觉。</p>
+              </div>
+            </div>
+          </div>
+
+          ${info.plan.exercises.map((item, idx) => {
+            const vid = VIDEOS[item.videoKey] || { url: dySearch(item.name), kw: item.name };
+            let doneSets = 0;
+            const setBtns = [];
+            for (let s = 1; s <= item.sets; s++) {
+              const sid = `${item.id}_s${s}`;
+              const ok = !!ch[sid];
+              if (ok) doneSets++;
+              setBtns.push(`<button type="button" class="set-btn ${ok ? 'on' : ''}" data-set="${sid}" data-rest="${item.rest}" data-name="${item.name}">第${s}组${ok ? ' ✓' : ''}</button>`);
+            }
+            const allDone = doneSets === item.sets;
+            const log = state.exLogs[item.name] || { w: '', r: '' };
+            const showDrop = phaseKey === 'p3' && item.dropHint;
+            return `
+              <article class="ex-card ${allDone ? 'done' : ''}" data-excard="${item.id}">
+                <div class="ex-head" data-toggle="${item.id}">
+                  <div class="ex-info">
+                    <span class="ex-idx">${allDone ? '✓' : idx + 1}</span>
+                    <div style="min-width:0">
+                      <div class="ex-name">${item.name}</div>
+                      <div class="ex-sub">
+                        <span class="pill-sm hi">${item.sets}组 × ${item.reps}</span>
+                        <span class="pill-sm">休${item.rest}s</span>
+                        ${log.w ? `<span class="pill-sm">上次 ${log.w}kg</span>` : `<span class="pill-sm">${item.target}</span>`}
+                        ${showDrop ? `<span class="pill-sm drop">含递减</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <a class="dy-pill" href="${vid.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="dy-dot"></span>抖音</a>
+                </div>
+                <div class="sets-grid">${setBtns.join('')}</div>
+                <div class="ex-body">
+                  <p class="ex-tip"><b>动作要点：</b>${item.tip}${showDrop ? `<br><span style="color:var(--warn)"><b>🔥 进阶：</b>${item.dropHint}</span>` : ''}</p>
+                  <div class="ex-inputs">
+                    <label class="num-pill">重量 <input type="text" inputmode="decimal" placeholder="kg" value="${log.w}" data-exw="${item.name}"> kg</label>
+                    <label class="num-pill">次数 <input type="text" inputmode="numeric" placeholder="次" value="${log.r}" data-exr="${item.name}"> 次</label>
+                    <a class="more-dy" href="${dySearch(vid.kw)}" target="_blank" rel="noopener">更多抖音教程 ↗</a>
+                  </div>
+                </div>
+              </article>`;
+          }).join('')}
+
+          <div class="card ${ch.stretch ? 'done' : ''}">
+            <div class="row">
+              <button type="button" class="chk ${ch.stretch ? 'on' : ''}" data-chk="stretch" aria-label="完成拉伸"></button>
+              <div class="main-col">
+                <div class="c-title">
+                  <span class="name">练后 5 分钟静态拉伸 + 降心率</span>
+                  <a class="dy-pill" href="${VIDEOS.stretch.url}" target="_blank" rel="noopener"><span class="dy-dot"></span>抖音</a>
+                </div>
+                <p class="c-desc">每个练到的部位拉伸 25 秒 + 1 分钟腹式深呼吸，加速排酸，保持晚间好状态。</p>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    } else if (info.kind === 'unavail') {
+      const desc = {
+        sick: '发烧/喉咙痛/咳嗽期间绝对不硬练！多喝温水，吃足热蛋白，22:00 提前躺平睡觉，病好直接无缝接上明天课表。',
+        busy: '课表已自动顺延到明天！今天吃够蛋白质即可，有 5 分钟空隙可做 3 组俯卧撑保泵感。',
+        sore: '酸痛强烈说明肌肉正在重建变粗！洗个热水澡做 10 分钟开肩拉伸，明天更有力气加重。'
+      }[info.reason];
+      html += `
+        <section class="sec">
+          <div class="sec-head">
+            <div class="sec-left"><span class="sec-time">今日休整</span><span class="sec-title">恢复任务（已顺延）</span></div>
+          </div>
+          <div class="card ${ch.unavail_care ? 'done' : ''}">
+            <div class="row">
+              <button type="button" class="chk ${ch.unavail_care ? 'on' : ''}" data-chk="unavail_care" aria-label="完成休养"></button>
+              <div class="main-col">
+                <div class="c-title">
+                  <span class="name">${isSick ? '温水补液 + 充分休息养病' : '轻松放松，等待明日开练'}</span>
+                  ${isSick ? '' : `<a class="dy-pill" href="${VIDEOS.stretch.url}" target="_blank" rel="noopener"><span class="dy-dot"></span>抖音拉伸</a>`}
+                </div>
+                <p class="c-desc">${desc}</p>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    } else {
+      html += `
+        <section class="sec">
+          <div class="sec-head">
+            <div class="sec-left"><span class="sec-time">Day 4</span><span class="sec-title">超量恢复长肉日</span></div>
+          </div>
+          <div class="card ${ch.rest_care ? 'done' : ''}">
+            <div class="row">
+              <button type="button" class="chk ${ch.rest_care ? 'on' : ''}" data-chk="rest_care" aria-label="完成恢复"></button>
+              <div class="main-col">
+                <div class="c-title">
+                  <span class="name">吃够 120g 蛋白 + 10 分钟开胸开肩拉伸</span>
+                  <a class="dy-pill" href="${VIDEOS.stretch.url}" target="_blank" rel="noopener"><span class="dy-dot"></span>抖音拉伸</a>
+                </div>
+                <p class="c-desc">练 3 休 1 让肌糖原和神经满血，明天回到推日才能真正加上重量！</p>
+              </div>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    // 5. 晚餐
+    html += `
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-left"><span class="sec-time">19:30</span><span class="sec-title">${isSick ? '养病晚餐' : '练后增肌晚餐'}</span></div>
+          ${isSick ? '' : '<button type="button" class="swap-btn" data-swap="dn">换一套 ↻</button>'}
+        </div>
+        <div class="card ${ch.dinner ? 'done' : ''}">
+          <div class="row">
+            <button type="button" class="chk ${ch.dinner ? 'on' : ''}" data-chk="dinner" aria-label="完成晚餐"></button>
+            <div class="main-col">
+              <div class="c-title"><span class="name">${dn.name}</span><span class="pill-sm hi">蛋白 40g</span></div>
+              <div class="meal-list">
+                <div class="meal-item"><span class="meal-k">蛋白</span><span>${dn.p}</span></div>
+                <div class="meal-item"><span class="meal-k">碳水</span><span>${dn.c}</span></div>
+                <div class="meal-item"><span class="meal-k">蔬菜</span><span>${dn.v}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 补水、睡前牛奶、22:30 入睡 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-left"><span class="sec-time">21:00–22:30</span><span class="sec-title">补水与睡前长肉</span></div>
+        </div>
+        <div class="water-bar">
+          <div>
+            <div style="font-size:14px;font-weight:700">💧 今日喝水：${curWater} / 2500 ml</div>
+            <div style="font-size:12px;color:var(--muted)">14:00 后不碰茶/咖啡，21:00 后少喝防起夜</div>
+          </div>
+          <button type="button" class="water-plus" id="addWaterBtn">+1杯</button>
+        </div>
+        <div class="card ${ch.night_snack ? 'done' : ''}">
+          <div class="row">
+            <button type="button" class="chk ${ch.night_snack ? 'on' : ''}" data-chk="night_snack" aria-label="完成睡前牛奶"></button>
+            <div class="main-col">
+              <div class="c-title"><span class="name">21:00 温纯牛奶 250–300ml（或无糖酸奶）</span></div>
+              <p class="c-desc">缓释酪蛋白防夜间掉肌，还不长小肚子。</p>
+            </div>
+          </div>
+        </div>
+        <div class="card ${ch.sleep ? 'done' : ''}">
+          <div class="row">
+            <button type="button" class="chk ${ch.sleep ? 'on' : ''}" data-chk="sleep" aria-label="完成22:30入睡"></button>
+            <div class="main-col">
+              <div class="c-title"><span class="name">22:30 准时入睡（青少年生长激素巅峰）</span></div>
+              <p class="c-desc">睡满 8–9 小时就是最快、最省钱的合法增肌外挂。</p>
+            </div>
+          </div>
+        </div>
+      </section>`;
+
+    const root = document.getElementById('viewRoot');
+    root.innerHTML = html;
+
+    // 绑定事件
+    document.getElementById('openSheetBtn').onclick = openSheet;
+    root.querySelectorAll('[data-jump]').forEach(b => { b.onclick = () => { viewDateStr = b.dataset.jump; render(); }; });
+    root.querySelectorAll('[data-chk]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.chk;
+        ch[k] = !ch[k];
+        saveState();
+        render();
+        if (ch[k]) toast('已打卡 ✓');
+      };
+    });
+    root.querySelectorAll('[data-set]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const k = b.dataset.set;
+        ch[k] = !ch[k];
+        saveState();
+        render();
+        if (ch[k]) startRestTimer(Number(b.dataset.rest) || 60, `${b.dataset.name} · 休息`);
+      };
+    });
+    root.querySelectorAll('[data-toggle]').forEach(el => {
+      el.onclick = () => {
+        const card = el.closest('.ex-card');
+        card.classList.toggle('open');
+      };
+    });
+    root.querySelectorAll('[data-swap]').forEach(b => {
+      b.onclick = () => {
+        const w = b.dataset.swap;
+        meal[w] = (meal[w] + 1) % (w === 'bf' ? BREAKFASTS.length : DINNERS.length);
+        saveState();
+        render();
+        toast(w === 'bf' ? '已换一套早餐' : '已换一套晚餐');
+      };
+    });
+    root.querySelectorAll('[data-exw]').forEach(inp => {
+      inp.onchange = () => {
+        const n = inp.dataset.exw;
+        if (!state.exLogs[n]) state.exLogs[n] = { w: '', r: '' };
+        state.exLogs[n].w = inp.value.trim();
+        saveState();
+        toast(`已记住「${n}」${inp.value.trim()} kg`);
+      };
+    });
+    root.querySelectorAll('[data-exr]').forEach(inp => {
+      inp.onchange = () => {
+        const n = inp.dataset.exr;
+        if (!state.exLogs[n]) state.exLogs[n] = { w: '', r: '' };
+        state.exLogs[n].r = inp.value.trim();
+        saveState();
+        const v = parseInt(inp.value.trim(), 10);
+        if (v >= 12) toast(`🔥「${n}」已满 ${v} 次，下次加重 1–2.5 kg！`);
+        else toast(`已记录次数`);
+      };
+    });
+    document.getElementById('addWaterBtn').onclick = () => {
+      state.water[viewDateStr] = (state.water[viewDateStr] || 0) + 250;
+      saveState();
+      render();
+      toast(`已喝水 +250ml（今日 ${state.water[viewDateStr]}ml）`);
+    };
+  }
+
+  // ===== Render: Schedule Tab (未来 14 天自动排程一览) =====
+  function renderScheduleView() {
+    const base = parseDate(realTodayStr);
+    const items = [];
+    for (let i = -1; i < 14; i++) {
+      const dd = addDays(base, i);
+      const ds = fmtDate(dd);
+      const info = resolveSchedule(ds);
+      const prog = calcProgress(ds);
+      const isT = ds === realTodayStr;
+      let title = '', sub = '', pill = '';
+      if (info.kind === 'train') {
+        title = info.plan.title;
+        sub = info.postSick ? '病愈首日（建议 75% 重量）' : `18:15 · ${info.plan.exercises.length} 个动作`;
+        pill = `<span class="pill-sm hi">${info.plan.badge}</span>`;
+      } else if (info.kind === 'unavail') {
+        title = { sick: '🤒 生病休养（自动顺延）', busy: '📅 临时不方便（自动顺延）', sore: '🧊 深度恢复（自动顺延）' }[info.reason];
+        sub = `原「${CYCLE[info.nextCycleIdx || 0].short}」已顺延`;
+        pill = `<span class="pill-sm" style="background:var(--sick-bg);color:var(--sick)">顺延</span>`;
+      } else {
+        title = 'Day 4 · 科学整休长肉日';
+        sub = '吃足 120g 蛋白 + 22:30 深睡';
+        pill = `<span class="pill-sm">整休</span>`;
+      }
+      items.push(`
+        <div class="sched-item ${ds === viewDateStr ? 'is-cur' : ''} ${info.kind === 'unavail' ? 'is-sick' : ''}" data-open="${ds}">
+          <div class="sched-left">
+            <div class="sched-date">
+              <b>${dd.getMonth() + 1}/${dd.getDate()}</b>
+              <span>${isT ? '今天' : WEEK_FULL[dd.getDay()]}</span>
+            </div>
+            <div style="min-width:0">
+              <div class="sched-title">${title}</div>
+              <div class="sched-sub">${sub}${prog.pct > 0 ? ` · 已完成 ${prog.pct}%` : ''}</div>
+            </div>
+          </div>
+          ${pill}
+        </div>`);
+    }
+
+    const root = document.getElementById('viewRoot');
+    root.innerHTML = `
+      <div class="sec">
+        <div class="sec-head"><div class="sec-left"><span class="sec-title">未来两周自动排程（点任意一天查看）</span></div></div>
+        ${items.join('')}
+      </div>
+      <div class="sec">
+        <div class="sec-head"><div class="sec-left"><span class="sec-title">排程设置</span></div></div>
+        <div class="card">
+          <div class="field-row">
+            <span>计划起算第 1 天</span>
+            <input type="date" id="startDateInp" value="${state.startDate}">
+          </div>
+          <div class="field-row">
+            <span>强度阶段</span>
+            <select id="phaseSel">
+              <option value="auto" ${state.phaseMode === 'auto' ? 'selected' : ''}>自动按训练次数推进</option>
+              <option value="p1" ${state.phaseMode === 'p1' ? 'selected' : ''}>第1阶段（前2周 · 适应起跳）</option>
+              <option value="p2" ${state.phaseMode === 'p2' ? 'selected' : ''}>第2阶段（第3–10周 · 黄金增肌）</option>
+              <option value="p3" ${state.phaseMode === 'p3' ? 'selected' : ''}>第3阶段（第11周起 · 递减突破）</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <span>手动指定 ${parseDate(viewDateStr).getMonth() + 1}/${parseDate(viewDateStr).getDate()} 练什么</span>
+            <select id="ovSel">
+              <option value="auto" ${state.overrides[viewDateStr] === undefined ? 'selected' : ''}>自动顺延</option>
+              <option value="0" ${state.overrides[viewDateStr] === '0' ? 'selected' : ''}>Day 1 推日</option>
+              <option value="1" ${state.overrides[viewDateStr] === '1' ? 'selected' : ''}>Day 2 拉日</option>
+              <option value="2" ${state.overrides[viewDateStr] === '2' ? 'selected' : ''}>Day 3 腿肩腹</option>
+              <option value="rest" ${state.overrides[viewDateStr] === 'rest' ? 'selected' : ''}>Day 4 整休</option>
+            </select>
+          </div>
+        </div>
+      </div>`;
+
+    root.querySelectorAll('[data-open]').forEach(el => {
+      el.onclick = () => {
+        viewDateStr = el.dataset.open;
+        activeTab = 'today';
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'today'));
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+    });
+    document.getElementById('startDateInp').onchange = e => { if (e.target.value) { state.startDate = e.target.value; saveState(); render(); toast('已重算排程'); } };
+    document.getElementById('phaseSel').onchange = e => { state.phaseMode = e.target.value; saveState(); render(); toast('已切换阶段'); };
+    document.getElementById('ovSel').onchange = e => {
+      if (e.target.value === 'auto') delete state.overrides[viewDateStr];
+      else state.overrides[viewDateStr] = e.target.value;
+      saveState(); render(); toast('已调整当天课表');
+    };
+  }
+
+  // ===== Render: Progress Tab =====
+  function renderWeightSVG() {
+    const list = state.bodyWeights.slice(-12);
+    if (list.length < 2) {
+      return `<p class="c-desc" style="margin-top:10px">当前基准 ${list[0] ? list[0].w : 120} 斤，记录 2 次以上自动画出涨重曲线（目标每月稳涨 1–1.5 斤纯肌）。</p>`;
+    }
+    const vals = list.map(x => x.w);
+    const min = Math.min(...vals) - 1, max = Math.max(...vals) + 1;
+    const W = 440, H = 100, px = 24, py = 18;
+    const pts = list.map((x, i) => ({
+      ...x,
+      cx: px + (i * (W - px * 2)) / (list.length - 1),
+      cy: H - py - ((x.w - min) / (max - min || 1)) * (H - py * 2)
+    }));
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' ');
+    return `<div style="margin-top:12px;background:var(--surface-2);border-radius:12px;padding:10px">
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="100" style="display:block;overflow:visible">
+        <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map(p => `
+          <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2"/>
+          <text x="${p.cx.toFixed(1)}" y="${(p.cy - 9).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--ink)">${p.w}</text>
+          <text x="${p.cx.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="10" fill="var(--muted)">${p.date.slice(5)}</text>
+        `).join('')}
+      </svg>
+    </div>`;
+  }
+
+  function renderProgressView() {
+    const infoToday = resolveSchedule(realTodayStr);
+    const curW = state.bodyWeights.length ? state.bodyWeights[state.bodyWeights.length - 1].w : 120;
+    const baseW = state.bodyWeights.length ? state.bodyWeights[0].w : 120;
+    const diff = (curW - baseW).toFixed(1);
+    const logs = Object.entries(state.exLogs).filter(([, v]) => v.w);
+
+    const root = document.getElementById('viewRoot');
+    root.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-box"><b>${infoToday.trainCount}</b><span>累计训练</span></div>
+        <div class="stat-box"><b>${curW} 斤</b><span>当前体重</span></div>
+        <div class="stat-box"><b>${Number(diff) >= 0 ? '+' + diff : diff} 斤</b><span>累计变化</span></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><div class="sec-left"><span class="sec-title">⚖️ 体重记录（每月目标稳涨 1–1.5 斤）</span></div></div>
+        <div class="card">
+          <div class="w-form">
+            <input type="number" step="0.1" id="wInp" value="${curW}" placeholder="输入今日体重（斤）">
+            <button type="button" id="wSave">记入今天</button>
+          </div>
+          ${renderWeightSVG()}
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><div class="sec-left"><span class="sec-title">🏋️ 各动作当前重量记录</span></div></div>
+        <div class="card">
+          ${logs.length ? logs.map(([name, v]) => `<div class="pr-row"><span>${name}</span><b>${v.w} kg${v.r ? ' × ' + v.r + '次' : ''}</b></div>`).join('') : '<p class="c-desc">在「今日」点开任意动作卡片填上重量后，这里会自动汇总你的进步。</p>'}
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><div class="sec-left"><span class="sec-title">🧬 科学增肌核心备忘 & 数据备份</span></div></div>
+        <div class="card">
+          <p class="c-desc" style="margin-bottom:8px">• <b>3 练 1 休</b>：每块肌群每 4 天高效刺激 1 次，零垃圾容量，增肌速度达理论峰顶。<br>• <b>少年最快变好看</b>：重仓宽肩中束/后束、上胸、倒三角背阔、三头长头与薄腰腹肌。<br>• <b>干净增肌</b>：每日 2500–2650 大卡、蛋白 115–125g，可选一水肌酸 3–5g/天，守住 22:30 深睡。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="round-btn" id="expBtn">⬇ 导出备份</button>
+            <button type="button" class="round-btn" id="impBtn">⬆ 导入备份</button>
+            <input type="file" id="impFile" accept="application/json" style="display:none">
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('wSave').onclick = () => {
+      const val = parseFloat(document.getElementById('wInp').value);
+      if (!val || val < 60 || val > 300) { toast('请输入有效体重'); return; }
+      const idx = state.bodyWeights.findIndex(x => x.date === realTodayStr);
+      if (idx >= 0) state.bodyWeights[idx].w = val;
+      else state.bodyWeights.push({ date: realTodayStr, w: val });
+      state.bodyWeights.sort((a, b) => a.date.localeCompare(b.date));
+      saveState();
+      render();
+      toast(`已记入今天体重 ${val} 斤`);
+    };
+    document.getElementById('expBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `每日增肌备份_${realTodayStr}.json`; a.click(); URL.revokeObjectURL(a.href);
+      toast('备份已保存');
+    };
+    document.getElementById('impBtn').onclick = () => document.getElementById('impFile').click();
+    document.getElementById('impFile').onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { Object.assign(state, JSON.parse(r.result)); saveState(); render(); toast('导入成功 ✓'); } catch { toast('备份文件无效'); } };
+      r.readAsText(f);
+    };
+  }
+
+  // ===== 主渲染入口 =====
+  function render() {
+    const dObj = parseDate(viewDateStr);
+    document.getElementById('topDateLabel').textContent = `${dObj.getMonth() + 1}月${dObj.getDate()}日 ${WEEK_FULL[dObj.getDay()]}`;
+    const tag = document.getElementById('topTodayTag');
+    if (viewDateStr === realTodayStr) {
+      tag.textContent = '今天';
+      tag.className = 'today-tag';
+      tag.onclick = null;
+    } else {
+      tag.textContent = '回今天 ↩';
+      tag.className = 'today-tag other';
+      tag.onclick = () => { viewDateStr = realTodayStr; activeTab = 'today'; document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'today')); render(); };
+    }
+
+    if (activeTab === 'today') renderTodayView();
+    else if (activeTab === 'schedule') renderScheduleView();
+    else renderProgressView();
+  }
+
+  render();
+
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
