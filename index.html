@@ -113,6 +113,7 @@ a{color:inherit;text-decoration:none}
 .notice{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
 .notice.sick{background:var(--sick-bg);color:var(--sick)}
 .notice.warn{background:var(--warn-bg);color:var(--warn)}
+.notice.info{background:var(--accent-soft);color:var(--accent-ink)}
 
 /* Quick 7-day strip inside Today */
 .mini-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px}
@@ -126,6 +127,8 @@ a{color:inherit;text-decoration:none}
 .mw-day.sick .s{color:var(--sick)}
 .mw-day.active.sick{background:var(--sick);color:#fff}
 .mw-day.active.sick .s{color:rgba(255,255,255,.9)}
+.mw-day.missed .s{color:var(--warn)}
+.mw-day.active.missed .s{color:rgba(255,255,255,.85)}
 .mw-day.today::before{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--warn)}
 .mw-day.active.today::before{background:#fff}
 .mw-day.done::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--ok);margin-top:1px}
@@ -469,8 +472,10 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
         return {
           startDate: s.startDate || realTodayStr,
           phaseMode: s.phaseMode || 'auto',
+          autoDefer: s.autoDefer !== undefined ? s.autoDefer : true,
           unavail: s.unavail || {},
           overrides: s.overrides || {},
+          manualDone: s.manualDone || {},
           checks: s.checks || {},
           water: s.water || {},
           meals: s.meals || {},
@@ -479,13 +484,13 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
         };
       }
     } catch {}
-    const initUnavail = {};
-    if (realTodayStr === '2026-12-29') initUnavail['2026-12-29'] = 'sick';
     return {
       startDate: realTodayStr,
       phaseMode: 'auto',
-      unavail: initUnavail,
+      autoDefer: true,
+      unavail: {},
       overrides: {},
+      manualDone: {},
       checks: {},
       water: {},
       meals: {},
@@ -513,6 +518,14 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
   window.addEventListener('focus', checkDateRollover);
   setInterval(checkDateRollover, 30000);
 
+  // ===== 判断某天是否实际完成过训练 =====
+  function hasTrainedOn(ds) {
+    if (state.manualDone && state.manualDone[ds]) return true;
+    const ch = state.checks[ds];
+    if (!ch) return false;
+    return Object.keys(ch).some(k => ch[k] && (/^d\d+_\d+_s\d+$/.test(k) || k === 'warmup' || k === 'stretch'));
+  }
+
   // ===== 3 练 1 休智能顺延引擎 =====
   function resolveSchedule(dateStr) {
     const start = parseDate(state.startDate);
@@ -520,10 +533,10 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
     if (target < start) {
       const diff = Math.abs(Math.floor((target - start) / 86400000));
       const pos = diff % 4;
-      if (pos === 3) return { kind: 'rest', trainCount: 0, postSick: false };
-      return { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: 1, postSick: false };
+      if (pos === 3) return { kind: 'rest', trainCount: 0, postSick: false, autoDeferredDays: 0 };
+      return { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: 1, postSick: false, autoDeferredDays: 0 };
     }
-    let slotCursor = 0, trainDaysSoFar = 0, prevDayWasSick = false;
+    let slotCursor = 0, trainDaysSoFar = 0, pendingPostSick = false, recentMissed = 0;
     let cur = new Date(start), result = null;
     for (let g = 0; g < 1500; g++) {
       const ds = fmtDate(cur);
@@ -532,35 +545,45 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
       let info;
       if (unReason) {
         const nextIdx = (slotCursor % 4) < 3 ? (slotCursor % 4) : 0;
-        info = { kind: 'unavail', reason: unReason, nextCycleIdx: nextIdx, trainCount: trainDaysSoFar, postSick: false };
-        prevDayWasSick = (unReason === 'sick');
+        info = { kind: 'unavail', reason: unReason, nextCycleIdx: nextIdx, trainCount: trainDaysSoFar, postSick: false, autoDeferredDays: 0 };
+        if (unReason === 'sick') pendingPostSick = true;
       } else if (ov === 'rest') {
-        info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false };
+        info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false, autoDeferredDays: 0 };
         if (slotCursor % 4 === 3) slotCursor++;
-        prevDayWasSick = false;
+        pendingPostSick = false;
       } else if (ov !== undefined && ov !== 'auto') {
         const idx = Number(ov);
-        trainDaysSoFar++;
-        info = { kind: 'train', cycleIdx: idx, plan: CYCLE[idx], trainCount: trainDaysSoFar, postSick: prevDayWasSick };
-        slotCursor = idx + 1;
-        prevDayWasSick = false;
+        if (state.autoDefer && ds < realTodayStr && !hasTrainedOn(ds)) {
+          recentMissed++;
+          info = { kind: 'missed', nextCycleIdx: idx, trainCount: trainDaysSoFar, postSick: false, autoDeferredDays: 0 };
+        } else {
+          trainDaysSoFar++;
+          info = { kind: 'train', cycleIdx: idx, plan: CYCLE[idx], trainCount: trainDaysSoFar, postSick: pendingPostSick, autoDeferredDays: recentMissed };
+          slotCursor = idx + 1;
+          pendingPostSick = false;
+          recentMissed = 0;
+        }
       } else {
         const pos = slotCursor % 4;
         if (pos === 3) {
-          info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false };
+          info = { kind: 'rest', trainCount: trainDaysSoFar, postSick: false, autoDeferredDays: 0 };
           slotCursor++;
-          prevDayWasSick = false;
+          pendingPostSick = false;
+        } else if (state.autoDefer && ds < realTodayStr && !hasTrainedOn(ds)) {
+          recentMissed++;
+          info = { kind: 'missed', nextCycleIdx: pos, trainCount: trainDaysSoFar, postSick: false, autoDeferredDays: 0 };
         } else {
           trainDaysSoFar++;
-          info = { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: trainDaysSoFar, postSick: prevDayWasSick };
+          info = { kind: 'train', cycleIdx: pos, plan: CYCLE[pos], trainCount: trainDaysSoFar, postSick: pendingPostSick, autoDeferredDays: recentMissed };
           slotCursor++;
-          prevDayWasSick = false;
+          pendingPostSick = false;
+          recentMissed = 0;
         }
       }
       if (ds === dateStr) { result = info; break; }
       cur = addDays(cur, 1);
     }
-    return result || { kind: 'train', cycleIdx: 0, plan: CYCLE[0], trainCount: 1, postSick: false };
+    return result || { kind: 'train', cycleIdx: 0, plan: CYCLE[0], trainCount: 1, postSick: false, autoDeferredDays: 0 };
   }
 
   function getActivePhase(trainCount) {
@@ -670,6 +693,7 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
         toast('已设为正常开练');
       } else {
         state.unavail[viewDateStr] = m;
+        if (state.manualDone) delete state.manualDone[viewDateStr];
         toast('已设为不方便，原训练自动顺延到明天');
       }
       saveState();
@@ -705,6 +729,8 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
       c('stretch');
     } else if (info.kind === 'unavail') {
       c('unavail_care');
+    } else if (info.kind === 'missed') {
+      // 未练顺延日仅统计饮食与睡眠，不计入训练组数
     } else {
       c('rest_care');
     }
@@ -729,10 +755,19 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
     let chipClass = 'chip', chipText = '3练1休 · 训练日', heroTitle = '', heroSub = '', noticeHtml = '';
     if (info.kind === 'train') {
       heroTitle = info.plan.title;
-      heroSub = `${info.plan.slot} · ${pMeta.rpe}`;
-      if (info.postSick) {
-        noticeHtml = `<div class="notice warn"><span>💛</span><div><b>病愈首日保护：</b>昨天刚休养好，今天先用平时 <b>75% 重量、每个动作少 1 组</b>找回状态，出汗不头晕即可。</div></div>`;
+      const undoNote = (state.manualDone && state.manualDone[viewDateStr]) ? ' · <button type="button" class="swap-btn" id="undoBackfillBtn" style="padding:0 2px;font-size:12.5px">撤销补打</button>' : '';
+      heroSub = `${info.plan.slot} · ${pMeta.rpe}${undoNote}`;
+      if (info.autoDeferredDays > 0) {
+        noticeHtml += `<div class="notice info"><span>🔄</span><div>检测到前 <b>${info.autoDeferredDays}</b> 天未打卡训练，已自动顺延到今天的「<b>${info.plan.badge}</b>」无缝接着练！（如前几天其实练过，可在「日程」里点那天一键补打）</div></div>`;
       }
+      if (info.postSick) {
+        noticeHtml += `<div class="notice warn"><span>💛</span><div><b>病愈首日保护：</b>前日刚生病休养好，今天先用平时 <b>75% 重量、每个动作少 1 组</b>找回状态，出汗不头晕即可。</div></div>`;
+      }
+    } else if (info.kind === 'missed') {
+      chipClass = 'chip rest';
+      chipText = '未练 · 已顺延';
+      heroTitle = '这天未打卡训练（已自动顺延）';
+      heroSub = `原本的「${CYCLE[info.nextCycleIdx || 0].title}」已自动顺延到后面的日子`;
     } else if (info.kind === 'unavail') {
       chipClass = 'chip sick';
       chipText = isSick ? '生病休养' : '已自动顺延';
@@ -757,8 +792,8 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
       const ds = fmtDate(dd);
       const di = resolveSchedule(ds);
       const dp = calcProgress(ds);
-      const shortLbl = di.kind === 'unavail' ? (di.reason === 'sick' ? '生病' : '顺延') : (di.kind === 'rest' ? '整休' : di.plan.short);
-      const cls = ['mw-day', ds === viewDateStr ? 'active' : '', ds === realTodayStr ? 'today' : '', di.kind === 'unavail' ? 'sick' : '', dp.pct === 100 ? 'done' : ''].filter(Boolean).join(' ');
+      const shortLbl = di.kind === 'unavail' ? (di.reason === 'sick' ? '生病' : '顺延') : (di.kind === 'missed' ? '未练' : (di.kind === 'rest' ? '整休' : di.plan.short));
+      const cls = ['mw-day', ds === viewDateStr ? 'active' : '', ds === realTodayStr ? 'today' : '', di.kind === 'unavail' ? 'sick' : '', di.kind === 'missed' ? 'missed' : '', (di.kind !== 'missed' && dp.pct === 100) ? 'done' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="${cls}" data-jump="${ds}">
         <span class="w">${WEEK_SHORT[dd.getDay()]}</span>
         <span class="d">${dd.getDate()}</span>
@@ -924,6 +959,20 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
             </div>
           </div>
         </section>`;
+    } else if (info.kind === 'missed') {
+      html += `
+        <section class="sec">
+          <div class="sec-head">
+            <div class="sec-left"><span class="sec-time">已顺延</span><span class="sec-title">未打卡训练</span></div>
+          </div>
+          <div class="card">
+            <div class="main-col">
+              <div class="c-title"><span class="name">原定「${CYCLE[info.nextCycleIdx || 0].title}」已自动顺延</span></div>
+              <p class="c-desc" style="margin-bottom:12px">系统检测到这天没有打训练组数卡，已自动把这节往后顺延，保证你不漏练任何部位。如果这天其实去练了，点下面一键补打即可推进后续课表。</p>
+              <button type="button" id="backfillBtn" style="width:100%;height:42px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer">✓ 这天其实练过了（补打并推进日程）</button>
+            </div>
+          </div>
+        </section>`;
     } else if (info.kind === 'unavail') {
       const desc = {
         sick: '发烧/喉咙痛/咳嗽期间绝对不硬练！多喝温水，吃足热蛋白，22:00 提前躺平睡觉，病好直接无缝接上明天课表。',
@@ -1028,6 +1077,25 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
 
     // 绑定事件
     document.getElementById('openSheetBtn').onclick = openSheet;
+    const backfillBtn = document.getElementById('backfillBtn');
+    if (backfillBtn) {
+      backfillBtn.onclick = () => {
+        if (!state.manualDone) state.manualDone = {};
+        state.manualDone[viewDateStr] = true;
+        saveState();
+        render();
+        toast('已补打这天训练 ✓，后续课表已自动推进');
+      };
+    }
+    const undoBackfillBtn = document.getElementById('undoBackfillBtn');
+    if (undoBackfillBtn) {
+      undoBackfillBtn.onclick = () => {
+        if (state.manualDone) delete state.manualDone[viewDateStr];
+        saveState();
+        render();
+        toast('已撤销补打，已重新按自动顺延计算');
+      };
+    }
     root.querySelectorAll('[data-jump]').forEach(b => { b.onclick = () => { viewDateStr = b.dataset.jump; render(); }; });
     root.querySelectorAll('[data-chk]').forEach(b => {
       b.onclick = () => {
@@ -1103,11 +1171,11 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
     };
   }
 
-  // ===== Render: Schedule Tab (未来 14 天自动排程一览) =====
+  // ===== Render: Schedule Tab (过去3天 + 未来14天自动排程一览) =====
   function renderScheduleView() {
     const base = parseDate(realTodayStr);
     const items = [];
-    for (let i = -1; i < 14; i++) {
+    for (let i = -3; i < 14; i++) {
       const dd = addDays(base, i);
       const ds = fmtDate(dd);
       const info = resolveSchedule(ds);
@@ -1116,8 +1184,12 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
       let title = '', sub = '', pill = '';
       if (info.kind === 'train') {
         title = info.plan.title;
-        sub = info.postSick ? '病愈首日（建议 75% 重量）' : `18:15 · ${info.plan.exercises.length} 个动作`;
+        sub = info.postSick ? '病愈首日（建议 75% 重量）' : (info.autoDeferredDays > 0 ? `已顺延 ${info.autoDeferredDays} 天 · 今天接着练` : `18:15 · ${info.plan.exercises.length} 个动作`);
         pill = `<span class="pill-sm hi">${info.plan.badge}</span>`;
+      } else if (info.kind === 'missed') {
+        title = '⏭ 未打卡训练（已自动顺延）';
+        sub = `原「${CYCLE[info.nextCycleIdx || 0].short}」已顺延 · 点此可补打`;
+        pill = `<span class="pill-sm" style="background:var(--warn-bg);color:var(--warn)">已顺延</span>`;
       } else if (info.kind === 'unavail') {
         title = { sick: '🤒 生病休养（自动顺延）', busy: '📅 临时不方便（自动顺延）', sore: '🧊 深度恢复（自动顺延）' }[info.reason];
         sub = `原「${CYCLE[info.nextCycleIdx || 0].short}」已顺延`;
@@ -1153,6 +1225,13 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
         <div class="sec-head"><div class="sec-left"><span class="sec-title">排程设置</span></div></div>
         <div class="card">
           <div class="field-row">
+            <span>前几天没练自动顺延</span>
+            <select id="autoDeferSel">
+              <option value="on" ${state.autoDefer ? 'selected' : ''}>开启（推荐 · 自动接着练）</option>
+              <option value="off" ${!state.autoDefer ? 'selected' : ''}>关闭（按固定日期推进）</option>
+            </select>
+          </div>
+          <div class="field-row">
             <span>计划起算第 1 天</span>
             <input type="date" id="startDateInp" value="${state.startDate}">
           </div>
@@ -1187,6 +1266,7 @@ html[data-theme="dark"] .tabbar{background:rgba(24,28,33,.94);background:color-m
         window.scrollTo({ top: 0, behavior: 'instant' });
       };
     });
+    document.getElementById('autoDeferSel').onchange = e => { state.autoDefer = (e.target.value === 'on'); saveState(); render(); toast(state.autoDefer ? '已开启自动顺延' : '已关闭自动顺延'); };
     document.getElementById('startDateInp').onchange = e => { if (e.target.value) { state.startDate = e.target.value; saveState(); render(); toast('已重算排程'); } };
     document.getElementById('phaseSel').onchange = e => { state.phaseMode = e.target.value; saveState(); render(); toast('已切换阶段'); };
     document.getElementById('ovSel').onchange = e => {
